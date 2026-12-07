@@ -41,6 +41,20 @@ jobs:
           test -f extracted/LINK-Android/settings.gradle
           test -f extracted/LINK-Android/app/build.gradle
 
+      - name: Fix Java lambda capture
+        working-directory: extracted/LINK-Android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('app/src/main/java/com/link/app/MainActivity.java')
+          s = p.read_text()
+          old = 'if(!id.isEmpty())runOnUiThread(()->openConversation(id,"Conversation"));'
+          new = 'if(!id.isEmpty()){final String conversationId=id;runOnUiThread(()->openConversation(conversationId,"Conversation"));}'
+          if old not in s:
+              raise SystemExit('Expected source pattern was not found; refusing to change the wrong code.')
+          p.write_text(s.replace(old, new, 1))
+          PY
+
       - name: Build debug APK
         working-directory: extracted/LINK-Android
         run: gradle --no-daemon --stacktrace assembleDebug
